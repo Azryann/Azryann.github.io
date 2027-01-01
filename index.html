@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Aryan Yadav's brain</title>
+<meta name="claude:search" content="An interactive ink drawing of a human brain filled with neurons, used as a personal portfolio. Choose research, college or clubs, scroll inside, and each idea, paper or subject is a neuron wired to the others; click one to fire it and watch its voltage. Black, white and blue. Also: 3D portfolio, neural network map, knowledge graph, Hodgkin-Huxley simulation.">
+<meta name="description" content="A brain made of neurons. Each idea, paper and subject is one of them, and you can make it fire.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Alegreya;font-style:italic;font-weight:400;font-display:swap;src:url(fonts/alegreya-latin-400-italic.woff2) format("woff2")}
+:root{color-scheme:light dark;--ground:light-dark(#fff,#060709);--ink:light-dark(#0b0c0f,#f4f6fa);--soft:light-dark(#565b66,#a3a9b5);--line:light-dark(#c9cdd5,#3a3f4a);--blue:light-dark(#0a4dff,#5b8cff);--on:light-dark(#fff,#060709)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ground);color:var(--ink);font:400 18px/1.45 "Alegreya Sans",Candara,"Gill Sans",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none;cursor:grab;opacity:0;transition:opacity 1.1s}
+#gl.on{opacity:1}#gl.drag{cursor:grabbing}#gl.hit{cursor:pointer}
+#ink{pointer-events:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels button{pointer-events:auto;touch-action:none;position:absolute;left:0;top:0;width:max-content;max-width:118px;padding:0 3px 1px;text-align:center;line-height:1.08;font-size:15px;color:var(--soft);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;text-shadow:0 0 3px var(--ground),0 0 3px var(--ground),0 0 5px var(--ground)}
+#labels button.see{opacity:1;visibility:visible}
+#labels button::before{content:"";position:absolute;inset:-22px -2px -3px}
+#labels .work{font-weight:700;font-size:16.5px;color:var(--ink);max-width:140px}
+#labels .field{font-weight:700;font-size:20px;color:var(--blue);max-width:160px}
+#labels button.off{opacity:.16}
+
+#panel{position:fixed;left:max(3.5vw,20px);top:0;bottom:0;width:326px;display:flex;flex-direction:column;justify-content:center;gap:22px;pointer-events:none;padding-block:20px}
+#panel>*{pointer-events:auto}
+h1{font-size:50px;line-height:1;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:38px;line-height:1.02;font-weight:700;margin:0;color:var(--blue)}
+p{margin:0}
+#nav{display:grid;gap:2px}
+#nav span{justify-self:start}
+#nav button{display:grid;padding:7px 0;min-height:44px;line-height:1.15;font-size:21px;font-weight:500}
+#nav i,#anat{font:italic 400 17px/1.25 Alegreya,Georgia,serif;color:var(--soft)}
+#nav button:hover,#nav [aria-pressed=true]{color:var(--blue)}
+#act{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.btn{background:var(--blue);color:var(--on);font-weight:700;padding:9px 18px;min-height:44px;border-radius:22px}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.line:hover{box-shadow:inset 0 0 0 1.5px var(--blue)}
+#hint{color:var(--soft)}
+#where{display:grid;gap:10px;justify-items:start}
+#card{border-top:1.5px solid var(--line);padding-top:16px;display:grid;gap:8px;max-height:68vh;overflow-y:auto}
+#card h3{font-size:21px;line-height:1.18;margin:0;font-weight:700}
+#card .meta{color:var(--soft);font-size:17px;line-height:1.35}
+#card .badge{justify-self:start;background:var(--blue);color:var(--on);font-weight:700;padding:1px 12px;border-radius:12px;font-size:16px}
+#card .go{display:flex;gap:18px;font-weight:700;color:var(--blue)}#card .go a{padding:8px 0}
+#card .near{color:var(--soft);font-size:17px}
+#shut{display:none}
+.reading #note,.reading #anat{display:none}
+#panel::before{content:"";position:absolute;inset:0 -26px 0 -20vw;background:linear-gradient(90deg,var(--ground) 93%,transparent);opacity:0;z-index:-1;pointer-events:none;transition:opacity .4s}.zoomed #panel::before{opacity:1}
+#trace{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}#trace canvas{position:static;width:100%;height:84px}
+#trace p{font-size:15px;line-height:1.3;color:var(--soft)}
+footer{display:flex;gap:16px;flex-wrap:wrap;font-size:17px}
+footer a{padding:6px 0}
+#flat{position:fixed;inset:0 0 0 max(28vw,380px);overflow:auto;padding:40px}#flat li{margin:0 0 12px}
+#credit{position:fixed;right:max(2vw,16px);bottom:12px;font-size:14px;color:var(--soft);max-width:330px;text-align:end;pointer-events:none}
+.zoomed #credit,.zoomed footer,.zoomed #intro,body:not(.zoomed) #where,body:not(.zoomed) #card{display:none}
+.zoomed #nav i{display:none}.zoomed #nav button{font-size:18px;padding:4px 0;min-height:34px}
+.zoomed #nav [aria-pressed=true]{display:none}
+.zoomed #act{display:none}
+
+@media(max-width:899px){
+#panel::before{display:none}.reading #anat{display:inline}
+#panel{left:16px;right:16px;width:auto;justify-content:space-between;gap:10px;padding-block:16px 12px}
+h1{font-size:36px;margin-bottom:6px}h2{font-size:30px}
+#intro p{max-width:34em;font-size:17px;line-height:1.35}
+#nav{grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 26px;order:3}
+#nav button,.zoomed #nav button{font-size:17px;font-weight:700;min-height:44px;padding:6px 2px;align-content:center;justify-items:center;text-align:center;border-bottom:2px solid transparent}
+#nav i{display:none}#nav [aria-pressed=true],.zoomed #nav [aria-pressed=true]{display:grid;border-color:var(--blue)}
+#act{order:2;margin-top:auto;justify-content:space-between;flex-wrap:nowrap}#act .btn{flex:none}
+footer{order:4;font-size:16px;gap:14px}footer a{padding:4px 0}#credit{display:none}
+#where{grid-template-columns:1fr auto;gap:0 12px;align-items:center}#where .note{display:none}#anat{grid-row:2}#back{grid-row:1/3;grid-column:2}
+#card{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--ground);box-shadow:0 0 0 1px var(--line);border:0;border-radius:18px 18px 0 0;padding:18px 18px 22px;max-height:60vh}
+#card h3{padding-inline-end:52px}
+#shut{display:grid;place-items:center;position:absolute;top:8px;right:8px;width:44px;height:44px;font-size:28px;line-height:1}
+#labels button{max-width:100px;font-size:14px}#labels .work{font-size:15px;max-width:112px}#labels .field{font-size:17px;max-width:120px}
+}
+@media(max-width:420px){#nav button,.zoomed #nav button{font-size:16px}}
+@media(max-height:640px) and (min-width:900px){#panel{gap:12px}h1{font-size:40px}#card{max-height:58vh}#nav button{padding:3px 0}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="flat" hidden></div>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="labels"></div>
+<main id="panel">
+  <header id="intro">
+    <h1>Aryan Yadav</h1>
+    <p>I study electronics at the University of Delhi and do research on graph neural networks. This is a map of what goes on in my head.</p>
+  </header>
+  <section id="where" aria-live="polite">
+    <button class="btn line" id="back">Whole brain</button>
+    <h2 id="title"></h2>
+    <span id="anat"></span>
+    <p class="note" id="note"></p>
+  </section>
+  <section id="card" aria-live="polite" hidden></section>
+  <nav id="nav" aria-label="Parts of the brain"></nav>
+  <div id="act"><span id="hint">Pick a part, then scroll to zoom in.</span><button class="btn" id="open" hidden>Zoom in</button></div>
+  <footer>
+    <a href="https://github.com/Azryann">GitHub</a>
+    <a href="https://www.linkedin.com/in/aryan-yadav-du">LinkedIn</a>
+    <a href="https://orcid.org/0009-0003-9732-0480">ORCID</a>
+    <a href="mailto:aromsd.7781@ece.du.ac.in">Email</a>
+  </footer>
+</main>
+<p id="credit">An average adult brain, not a scan of mine. The neurons follow the Hodgkin-Huxley equations, slowed 40 times.</p>
+<noscript><p style="position:fixed;inset:auto 16px 16px;z-index:9">This page needs JavaScript. My papers are also listed on <a href="https://github.com/Azryann">GitHub</a>.</p></noscript>
+<script type="module" src="brain.js"></script>
+</body>
+</html>
